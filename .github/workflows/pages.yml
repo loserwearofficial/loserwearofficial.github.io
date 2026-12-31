@@ -1,34 +1,26 @@
-name: Deploy Loser Wear to GitHub Pages
+name: Publish Loser Wear site contents
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  publish:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Download exact site zip from release
-        run: curl -L -o site.zip https://github.com/loserwearofficial/loserwearofficial.github.io/releases/download/site-v1/loserwear-site-root.zip
-      - name: Extract site
+        run: curl -L -o /tmp/site.zip https://github.com/loserwearofficial/loserwearofficial.github.io/releases/download/site-v1/loserwear-site-root.zip
+      - name: Extract exact contents to repository root
         run: |
-          mkdir -p _site
-          unzip -q site.zip -d _site
-          chmod -R a+rX _site
-          ls -la _site
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-          include-hidden-files: true
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          mkdir -p /tmp/site
+          unzip -q /tmp/site.zip -d /tmp/site
+          rm -f README.md
+          cp -a /tmp/site/. ./
+          touch .nojekyll
+          chmod -R a+rX .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Publish exact Loser Wear site contents" || echo "No changes"
+          git push
