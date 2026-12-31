@@ -1,0 +1,45 @@
+name: Deploy Loser Wear to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download exact site zip from release
+        run: curl -L -o site.zip https://github.com/loserwearofficial/loserwearofficial.github.io/releases/download/site-v1/loserwear-site-root.zip
+      - name: Extract site
+        run: |
+          mkdir -p _site
+          unzip -q site.zip -d _site
+          if [ ! -f _site/index.html ]; then
+            inner=$(find _site -mindepth 2 -maxdepth 2 -name index.html | head -n 1)
+            if [ -n "$inner" ]; then
+              dir=$(dirname "$inner")
+              cp -a "$dir"/. _site/
+            fi
+          fi
+          ls -la _site
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          include-hidden-files: true
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
